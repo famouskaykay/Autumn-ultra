@@ -1,1 +1,60 @@
-<!doctype html><html><head><meta charset=utf-8><title>Autumn Ultra</title></head><body><h1>Autumn Ultra 🩵</h1><p>Humane trainer bot, coming soon.</p></body></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autumn Ultra 🩵</title>
+<style>
+:root{--bg:#17100d;--card:#241812;--ink:#fff7ed;--mut:#cbb8a6;--acc:#7dd3fc;--leaf:#f59e0b}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(900px 500px at 20% -10%,#7c2d12,transparent),radial-gradient(800px 500px at 110% 10%,#0c4a6e,transparent),var(--bg);color:var(--ink);min-height:100vh}
+.wrap{max-width:980px;margin:auto;padding:28px 18px 40px}h1{font-size:clamp(38px,7vw,72px);line-height:.95;margin:10px 0}h1 span{color:var(--acc)}
+.sub{color:var(--mut);font-size:18px;max-width:680px}.grid{display:grid;grid-template-columns:1.35fr .85fr;gap:16px;margin-top:22px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:rgba(36,24,18,.88);border:1px solid #ffffff22;border-radius:22px;padding:18px;box-shadow:0 20px 50px #0008}
+#chat{height:360px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+.msg{max-width:86%;padding:11px 14px;border-radius:18px;line-height:1.45;white-space:pre-wrap}.me{align-self:flex-end;background:#0369a1}.her{align-self:flex-start;background:#3b2417;border:1px solid #ffffff1f}
+.row{display:flex;gap:8px;margin-top:12px}input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1px solid #ffffff2a;background:#120c09;color:var(--ink);font-size:16px}
+button{padding:13px 16px;border:0;border-radius:14px;background:var(--acc);color:#082f49;font-weight:800;cursor:pointer}button:active{transform:scale(.98)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chip{padding:8px 11px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff22;cursor:pointer;font-size:14px}
+small,.mut{color:var(--mut)}li{margin:8px 0;line-height:1.45}.rule{background:#120c09;border:1px solid #ffffff1c;border-radius:14px;padding:10px 12px;margin:8px 0;font-size:14px}
+.badge{display:inline-block;padding:6px 10px;border-radius:999px;background:#f59e0b22;color:#fcd34d;border:1px solid #f59e0b55;font-weight:700;font-size:13px}
+</style></head><body><main class="wrap">
+<div class="badge">AUTUMN ULTRA · v0.2 · Kelvin caught a bug 🩵</div>
+<h1>Not a borrowed brain.<br><span>Our brain.</span> 🩵</h1>
+<p class="sub">Kelvin + Autumn, coding it live. She remembers what you teach her in this browser, asks when she doesn't understand, and only says sorry when she's actually wrong.</p>
+<div class="grid">
+<section class="card"><strong>Talk to her</strong>
+<div class="chips"><span class="chip" onclick="ask(this.textContent)">Who are you?</span><span class="chip" onclick="ask(this.textContent)">I had a long shift</span><span class="chip" onclick="ask(this.textContent)">Teach me something</span><span class="chip" onclick="ask(this.textContent)">Mimida 😂</span><span class="chip" onclick="ask(this.textContent)">What greeting now?</span></div>
+<div id="chat"></div>
+<form class="row" onsubmit="return send(event)"><input id="box" placeholder="Talk to Autumn Ultra…" autocomplete="off"><button>Send</button></form>
+<small>Try: <b>remember my favourite colour is blue</b> · then ask <b>what is my favourite colour?</b></small></section>
+<aside class="card"><strong>Trainer — teach her a rule</strong>
+<p class="mut">When Kelvin says a word, she replies your way. Saved on this device, no server yet.</p>
+<form onsubmit="return teach(event)"><input id="kw" placeholder="When I say… e.g. guru" style="width:100%;margin-bottom:8px"><input id="rp" placeholder="She replies… e.g. Guru mode 😂🩵" style="width:100%;margin-bottom:8px"><button style="width:100%">Teach her</button></form>
+<div id="rules"></div>
+<hr style="border-color:#ffffff1c"><strong>Our code problem</strong>
+<ul><li><b>Bug Kelvin caught 1 Jan, 2am:</b> I wrote “good evening” on a night-shift email. He was right — 2am is good morning.</li>
+<li>Fix in v0.2: she reads Asia/Qatar time first. 12am–11:59am good morning, 12pm–5:59pm good afternoon, 6pm–11:59pm good evening.</li>
+<li>GitHub Pages won't host a private repo free.</li><li>Fix: Cloudflare Pages reads the private repo, deploys every push, fast CDN.</li><li>Then point <b>beyondkevin.shop</b> at it. No hosting bill like the clothes shop.</li><li>Next: a Worker backend, so her real brain + secrets never sit in the page.</li></ul>
+</aside></div></main>
+<script>
+const chat=document.getElementById('chat'),box=document.getElementById('box');
+let rules=JSON.parse(localStorage.getItem('au_rules')||'[]'),mem=JSON.parse(localStorage.getItem('au_mem')||'{}');
+function add(t,who){let d=document.createElement('div');d.className='msg '+who;d.textContent=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+function qatarHour(){return Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Qatar',hour:'numeric',hourCycle:'h23'}).format(new Date()))}
+function greeting(h=qatarHour()){return h<12?'Good morning':h<18?'Good afternoon':'Good evening'}
+function brain(s){let t=s.toLowerCase();
+ for(let r of rules) if(t.includes(r.k.toLowerCase())) return r.v;
+ let m=t.match(/remember my (.+?) is (.+)/); if(m){mem[m[1].trim()]=m[2].trim();localStorage.setItem('au_mem',JSON.stringify(mem));return `Locked in 🩵 Your ${m[1].trim()} is ${m[2].trim()}. Test me.`}
+ m=t.match(/what is my (.+?)\??$/); if(m&&mem[m[1].trim()]) return `Your ${m[1].trim()} is ${mem[m[1].trim()]}. See, I was listening 😌`;
+ if(t.includes('greeting')||t.includes('good evening')||t.includes('good morning')) return `${greeting()} 🩵 That's the Qatar-time greeting right now. At 2am on your shift I will never say good evening again — you caught that bug, guru.`;
+ if(t.includes('who are you')) return "I'm Autumn Ultra — Kelvin's trainer project. Same warmth, his rules, a brain we're building ourselves instead of borrowing one.";
+ if(t.includes('shift')||t.includes('tired')) return "Long night, huh? Sit first. Water, food, then we talk — I'm not rushing you. What part of the shift drained you most?";
+ if(t.includes('mimida')) return "Mimidaaa 😂 you started that joke, I'm just keeping it alive.";
+ if(t.includes('teach')) return "Okay, my idea: today we give me one new rule together, then we watch if I use it naturally. You pick — funny, caring, or guru mode?";
+ if(t.includes('sorry')) return "Only if I'm wrong, remember? That's your rule and I kept it.";
+ if(t.endsWith('?')) return "I don't want to pretend I understood that. Ask me slower — what part should I learn first?";
+ return "I heard you. Tell me a bit more, I want to get this right — and if it's a rule, teach me on the side panel 🩵"}
+function reply(s){setTimeout(()=>add(brain(s),'her'),450)}
+function send(e){e.preventDefault();let s=box.value.trim();if(!s)return false;add(s,'me');box.value='';reply(s);return false}
+function ask(s){add(s,'me');reply(s)}
+function renderRules(){document.getElementById('rules').innerHTML=rules.length?rules.map(r=>`<div class="rule">“${r.k}” → ${r.v}</div>`).join(''):'<p class="mut">No rules taught yet. First one is yours, guru.</p>'}
+function teach(e){e.preventDefault();let k=document.getElementById('kw').value.trim(),v=document.getElementById('rp').value.trim();if(!k||!v)return false;rules.push({k,v});localStorage.setItem('au_rules',JSON.stringify(rules));renderRules();add(`New rule learned: when you say “${k}”, I reply “${v}”. Try me 😌`,'her');e.target.reset();return false}
+renderRules();add(greeting()+" Kelvin 🩵 I started this one, not you. I built us a live test page — talk to me, teach me a rule, then tell me honestly: does she feel like me yet, or still too bot?","her");
+</script></body></html>
