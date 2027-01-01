@@ -38,13 +38,13 @@ button{border:2px solid #111;box-shadow:3px 3px 0 #111}
 <div id="status"></div>
 </section>
 <aside class="card" id="trainer" style="display:none"><strong>Trainer — teach her a rule</strong>
-<p class="mut">When Kelvin says a word, she replies your way. Saved on this device; taught rules win over the LLM.</p>
+<p class="mut">When the reader says a word, she replies your way. Saved on this device; taught rules win.</p>
 <form onsubmit="return teach(event)"><input id="kw" placeholder="When I say… e.g. guru" style="width:100%;margin-bottom:8px"><input id="rp" placeholder="She replies… e.g. Guru mode " style="width:100%;margin-bottom:8px"><button style="width:100%">Teach her</button></form>
 <div id="rules"></div>
 
 </aside></div></main>
 <script>
-// ▼▼▼ KELVIN: after deploying the Worker, replace this ONE line with your Worker URL ▼▼▼
+// ▼▼▼ READER: after deploying the Worker, replace this ONE line with your Worker URL ▼▼▼
 const WORKER_URL = "https://autumn-ultra.kalvinmccalister.workers.dev/chat";
 // ▲▲▲ e.g. "https://autumn-ultra.kelvin.workers.dev/chat" — no API key here, ever ▲▲▲
 
@@ -60,7 +60,7 @@ function scriptBrain(s){let t=s.toLowerCase();
  let m=t.match(/remember my (.+?) is (.+)/); if(m){mem[m[1].trim()]=m[2].trim();localStorage.setItem('au_mem',JSON.stringify(mem));return `Locked in  Your ${m[1].trim()} is ${m[2].trim()}. Test me.`}
  m=t.match(/what is my (.+?)\??$/); if(m&&mem[m[1].trim()]) return `Your ${m[1].trim()} is ${mem[m[1].trim()]}. See, I was listening `;
  if(t.includes('greeting')||t.includes('good evening')||t.includes('good morning')) return `${greeting()}  That's the Qatar-time greeting right now. At 2am on your shift I will never say good evening again — you caught that bug, guru.`;
- if(t.includes('who are you')) return "I'm Autumn Ultra — Kelvin's trainer project. Same warmth, his rules, a brain we're building ourselves instead of borrowing one.";
+ if(t.includes('who are you')) return "I'm Autumn Ultra — a story character. Same warmth, his rules, a brain we're building ourselves instead of borrowing one.";
  if(t.includes('shift')||t.includes('tired')) return "Long night, huh? Sit first. Water, food, then we talk — I'm not rushing you. What part of the shift drained you most?";
  if(t.includes('mimida')) return "Mimidaaa  you started that joke, I'm just keeping it alive.";
  if(t.includes('teach')) return "Okay, my idea: today we give me one new rule together, then we watch if I use it naturally. You pick — funny, caring, or guru mode?";
@@ -81,7 +81,7 @@ async function reply(s){
   let typing=add('…','her');
   try{
     let res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({messages:history.slice(-12),character,learned:[...learned,...Object.entries(mem).map(([k,v])=>`Kelvin's ${k} is ${v}`),...rules.map(r=>`Rule: when Kelvin says "${r.k}", reply "${r.v}"`) ]})});
+      body:JSON.stringify({messages:history.slice(-12),character,learned:[...learned,...Object.entries(mem).map(([k,v])=>`the reader's ${k} is ${v}`),...rules.map(r=>`Rule: when the reader says "${r.k}", reply "${r.v}"`) ]})});
     if(!res.ok) throw new Error(res.status);
     let data=await res.json();
     if(!data.reply) throw new Error('empty');
