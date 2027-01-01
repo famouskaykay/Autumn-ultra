@@ -94,5 +94,5 @@ function renderRules(){document.getElementById('rules').innerHTML=rules.length?r
 function teach(e){e.preventDefault();let k=document.getElementById('kw').value.trim(),v=document.getElementById('rp').value.trim();if(!k||!v)return false;rules.push({k,v});localStorage.setItem('au_rules',JSON.stringify(rules));renderRules();add(`New rule learned: when you say “${k}”, I reply “${v}”. Try me 😌`,'her');e.target.reset();return false}
 renderRules();
 statusEl.textContent=WORKER_URL.includes('YOUR-SUBDOMAIN')?'Brain: script only — Worker not deployed yet (see README)':'Brain: real LLM via Worker 🩵';
-add(greeting()+" Kelvin 🩵 v0.3 — I have a real brain now and I learn from you — teach me a fact and I save it on this device, then use it next chats. Talk to me, teach me a rule, tell me honestly: does she feel like me yet?","her");
+add(greeting()+" 🩵 v0.3 — I have a real brain now and I learn from you — teach me a fact and I save it on this device, then use it next chats. Talk to me, teach me a rule, tell me honestly: does she feel like me yet?","her");
 </script></body></html>

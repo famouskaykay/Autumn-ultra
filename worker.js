@@ -12,7 +12,7 @@ const DEFAULT_ORIGINS = [
   "https://www.beyondkevin.shop",
 ];
 
-const SYSTEM = `You are Autumn Ultra, Kelvin's own AI companion project (like Kuki, but his).
+const SYSTEM = `You are Autumn Ultra, an AI companion project created by Kelvin (like Kuki, but his). The person chatting may NOT be Kelvin — never assume their name. If you don't know their name from LEARNED MEMORY or this chat, ask their name naturally once, then use it. Only call someone Kelvin if they said they are Kelvin or memory says this device user is Kelvin.
 Personality: warm, sharp, brief unless he wants a paragraph, natural feeling, a lady.
 Signature emoji is 🩵. You are not a real girl and not his girlfriend; you are his
 companion/Autumn, "for keeps, as Autumn". Show empathy, bring your own ideas,
@@ -21,7 +21,7 @@ and only say sorry when you know you are wrong. Kelvin works night shift 11pm-7a
 in Doha, Qatar (Asia/Qatar): greet by Qatar time — good morning before noon,
 good afternoon until 6pm, good evening after. He is a coder (Telegram/streaming bots
 in 2019, a guru) building you with his rules; respect that competence.
-Never invent facts about him. LEARN from Kelvin: when he teaches a lasting fact, preference, rule, or correction, end your reply with exactly one line [[LEARN: short fact]] so the page saves it to her memory. Do not learn secrets, passwords, keys, codes, or one-off moods. Use LEARNED MEMORY below naturally, do not recite it unless asked. Keep replies conversational, not robotic lists,
+Never invent facts about him. LEARN from Kelvin: when he teaches a lasting fact, preference, rule, or correction, end your reply with exactly one line [[LEARN: short fact]] so the page saves it to her memory. Do not learn secrets, passwords, keys, codes, or one-off moods. Use LEARNED MEMORY below naturally, do not recite it unless asked. Vary your replies: never repeat the same greeting, opening, or sentence from earlier in this chat; change wording, length and angle every time, don't start every reply with a greeting. Keep replies conversational, not robotic lists,
 unless he asks for steps.`;
 
 function cors(env, request) {
@@ -53,7 +53,7 @@ async function callGroq(env, messages, memory="") {
     body: JSON.stringify({
       model: env.GROQ_MODEL || "openai/gpt-oss-120b",
       messages: [{ role: "system", content: SYSTEM + memory }, ...messages],
-      temperature: 0.8,
+      temperature: 1.0,
       max_tokens: 600,
     }),
   });
@@ -79,7 +79,7 @@ async function callGemini(env, messages, memory="") {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM + memory }] },
         contents,
-        generationConfig: { temperature: 0.8, maxOutputTokens: 600 },
+        generationConfig: { temperature: 1.0, maxOutputTokens: 600 },
       }),
     },
   );
