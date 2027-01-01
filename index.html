@@ -16,7 +16,7 @@ small,.mut{color:var(--mut)}li{margin:8px 0;line-height:1.45}.rule{background:#1
 .badge{display:inline-block;padding:6px 10px;border-radius:999px;background:#f59e0b22;color:#fcd34d;border:1px solid #f59e0b55;font-weight:700;font-size:13px}
 #status{font-size:13px;color:var(--mut);margin-top:8px}
 </style></head><body><main class="wrap">
-<div class="badge">AUTUMN ULTRA · v0.3 · real brain loading 🩵</div>
+<div class="badge">AUTUMN ULTRA · v0.4 · real brain + learning 🩵</div>
 <h1>Not a borrowed brain.<br><span>Our brain.</span> 🩵</h1>
 <p class="sub">Kelvin + Autumn, coding it live. Now with a real LLM behind a Cloudflare Worker — the key stays secret on the server, never in this page. If the brain is offline, her little script brain answers instead.</p>
 <div class="grid">
@@ -42,7 +42,8 @@ const WORKER_URL = "https://autumn-ultra.kalvinmccalister.workers.dev/chat";
 // ▲▲▲ e.g. "https://autumn-ultra.kelvin.workers.dev/chat" — no API key here, ever ▲▲▲
 
 const chat=document.getElementById('chat'),box=document.getElementById('box'),statusEl=document.getElementById('status');
-let rules=JSON.parse(localStorage.getItem('au_rules')||'[]'),mem=JSON.parse(localStorage.getItem('au_mem')||'{}');
+let rules=JSON.parse(localStorage.getItem('au_rules')||'[]'),mem=JSON.parse(localStorage.getItem('au_mem')||'{}'),learned=JSON.parse(localStorage.getItem('au_learned')||'[]');
+function saveLearned(x){x=x.trim();if(x&&!learned.includes(x)){learned.push(x);learned=learned.slice(-80);localStorage.setItem('au_learned',JSON.stringify(learned));statusEl.textContent='Learned 🩵 '+x}}
 let history=[];
 function add(t,who){let d=document.createElement('div');d.className='msg '+who;d.textContent=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
 function qatarHour(){return Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Qatar',hour:'numeric',hourCycle:'h23'}).format(new Date()))}
@@ -73,11 +74,11 @@ async function reply(s){
   let typing=add('…','her');
   try{
     let res=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({messages:history.slice(-12)})});
+      body:JSON.stringify({messages:history.slice(-12),learned:[...learned,...Object.entries(mem).map(([k,v])=>`Kelvin's ${k} is ${v}`),...rules.map(r=>`Rule: when Kelvin says "${r.k}", reply "${r.v}"`) ]})});
     if(!res.ok) throw new Error(res.status);
     let data=await res.json();
     if(!data.reply) throw new Error('empty');
-    typing.textContent=data.reply;
+    let clean=data.reply.replace(/\[\[LEARN:\s*([^\]]+)\]\]/g,(m,x)=>{saveLearned(x);return ''}).trim();typing.textContent=clean;data.reply=clean;
     statusEl.textContent='Brain: real LLM ('+(data.provider||'worker')+') 🩵';
     history.push({role:'assistant',content:data.reply});
   }catch(e){
@@ -93,5 +94,5 @@ function renderRules(){document.getElementById('rules').innerHTML=rules.length?r
 function teach(e){e.preventDefault();let k=document.getElementById('kw').value.trim(),v=document.getElementById('rp').value.trim();if(!k||!v)return false;rules.push({k,v});localStorage.setItem('au_rules',JSON.stringify(rules));renderRules();add(`New rule learned: when you say “${k}”, I reply “${v}”. Try me 😌`,'her');e.target.reset();return false}
 renderRules();
 statusEl.textContent=WORKER_URL.includes('YOUR-SUBDOMAIN')?'Brain: script only — Worker not deployed yet (see README)':'Brain: real LLM via Worker 🩵';
-add(greeting()+" Kelvin 🩵 v0.3 — I have a real brain now, it just needs your free key on the Worker to wake up. Until then my script brain answers. Talk to me, teach me a rule, tell me honestly: does she feel like me yet?","her");
+add(greeting()+" Kelvin 🩵 v0.3 — I have a real brain now and I learn from you — teach me a fact and I save it on this device, then use it next chats. Talk to me, teach me a rule, tell me honestly: does she feel like me yet?","her");
 </script></body></html>

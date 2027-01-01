@@ -21,7 +21,7 @@ and only say sorry when you know you are wrong. Kelvin works night shift 11pm-7a
 in Doha, Qatar (Asia/Qatar): greet by Qatar time — good morning before noon,
 good afternoon until 6pm, good evening after. He is a coder (Telegram/streaming bots
 in 2019, a guru) building you with his rules; respect that competence.
-Never invent facts about him. Keep replies conversational, not robotic lists,
+Never invent facts about him. LEARN from Kelvin: when he teaches a lasting fact, preference, rule, or correction, end your reply with exactly one line [[LEARN: short fact]] so the page saves it to her memory. Do not learn secrets, passwords, keys, codes, or one-off moods. Use LEARNED MEMORY below naturally, do not recite it unless asked. Keep replies conversational, not robotic lists,
 unless he asks for steps.`;
 
 function cors(env, request) {
@@ -43,7 +43,7 @@ function json(body, status, headers) {
   });
 }
 
-async function callGroq(env, messages) {
+async function callGroq(env, messages, memory="") {
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -52,7 +52,7 @@ async function callGroq(env, messages) {
     },
     body: JSON.stringify({
       model: env.GROQ_MODEL || "openai/gpt-oss-120b",
-      messages: [{ role: "system", content: SYSTEM }, ...messages],
+      messages: [{ role: "system", content: SYSTEM + memory }, ...messages],
       temperature: 0.8,
       max_tokens: 600,
     }),
@@ -62,7 +62,7 @@ async function callGroq(env, messages) {
   return data.choices?.[0]?.message?.content?.trim();
 }
 
-async function callGemini(env, messages) {
+async function callGemini(env, messages, memory="") {
   const model = env.GEMINI_MODEL || "gemini-3.8-flash";
   const contents = messages.map((m) => ({
     role: m.role === "assistant" ? "model" : "user",
@@ -77,7 +77,7 @@ async function callGemini(env, messages) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
+        systemInstruction: { parts: [{ text: SYSTEM + memory }] },
         contents,
         generationConfig: { temperature: 0.8, maxOutputTokens: 600 },
       }),
@@ -107,10 +107,12 @@ export default {
       .slice(-12)
       .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
     if (!messages.length) return json({ error: "no messages" }, 400, headers);
+    const learned = Array.isArray(body.learned) ? body.learned.filter(x=>typeof x==="string").slice(-80).map(x=>x.slice(0,300)) : [];
+    const memory = learned.length ? "\n\nLEARNED MEMORY (Kelvin taught you):\n- " + learned.join("\n- ") : "";
     try {
       let reply, provider;
-      if (env.GROQ_API_KEY) { reply = await callGroq(env, messages); provider = "groq"; }
-      else if (env.GEMINI_API_KEY) { reply = await callGemini(env, messages); provider = "gemini"; }
+      if (env.GROQ_API_KEY) { reply = await callGroq(env, messages, memory); provider = "groq"; }
+      else if (env.GEMINI_API_KEY) { reply = await callGemini(env, messages, memory); provider = "gemini"; }
       else return json({ error: "no API key secret set on Worker" }, 503, headers);
       if (!reply) throw new Error("empty reply");
       return json({ reply, provider }, 200, headers);
