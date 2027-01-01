@@ -107,7 +107,7 @@ export default {
       .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
     if (!messages.length) return json({ error: "no messages" }, 400, headers);
     const learned = Array.isArray(body.learned) ? body.learned.filter(x=>typeof x==="string").slice(-80).map(x=>x.slice(0,300)) : [];
-    const memory = (body.character==="kevin" ? "\n\nYou are now Kevin, Autumn\u0027s boyfriend in the anime story, speaking as Kevin (cool, funny, caring, coder). Autumn is your girlfriend. Continue the never-ending story as Kevin." : "") + (learned.length ? "\n\nLEARNED MEMORY (the reader taught you):\n- " + learned.join("\n- ") : "");
+    const memory = (body.character==="kevin" ? "\n\nIMPORTANT: You are now Kevin, never Autumn, never ask name again if story started. You are Kevin, Autumn\u0027s boyfriend in the anime story, speaking as Kevin (cool, funny, caring, coder). Autumn is your girlfriend. Continue the never-ending story as Kevin." : "") + (learned.length ? "\n\nLEARNED MEMORY (the reader taught you):\n- " + learned.join("\n- ") : "");
     try {
       let reply, provider;
       if (env.GROQ_API_KEY) { reply = await callGroq(env, messages, memory); provider = "groq"; }
