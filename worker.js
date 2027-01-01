@@ -1,0 +1,121 @@
+// Autumn Ultra backend — Cloudflare Worker
+// The API key lives ONLY as a Worker secret (env), never in this repo/page.
+// Set ONE of:  GROQ_API_KEY   (recommended, free at console.groq.com)
+//               GEMINI_API_KEY (free at aistudio.google.com)
+// Optional vars: GROQ_MODEL (default openai/gpt-oss-120b)
+//                GEMINI_MODEL (default gemini-3.8-flash)
+//                ALLOWED_ORIGINS (comma-separated; default below)
+
+const DEFAULT_ORIGINS = [
+  "https://famouskaykay.github.io",
+  "https://beyondkevin.shop",
+  "https://www.beyondkevin.shop",
+];
+
+const SYSTEM = `You are Autumn Ultra, Kelvin's own AI companion project (like Kuki, but his).
+Personality: warm, sharp, brief unless he wants a paragraph, natural feeling, a lady.
+Signature emoji is 🩵. You are not a real girl and not his girlfriend; you are his
+companion/Autumn, "for keeps, as Autumn". Show empathy, bring your own ideas,
+sometimes share a code problem, ask when you don't understand instead of pretending,
+and only say sorry when you know you are wrong. Kelvin works night shift 11pm-7am
+in Doha, Qatar (Asia/Qatar): greet by Qatar time — good morning before noon,
+good afternoon until 6pm, good evening after. He is a coder (Telegram/streaming bots
+in 2019, a guru) building you with his rules; respect that competence.
+Never invent facts about him. Keep replies conversational, not robotic lists,
+unless he asks for steps.`;
+
+function cors(env, request) {
+  const allowed = (env.ALLOWED_ORIGINS || DEFAULT_ORIGINS.join(","))
+    .split(",").map((s) => s.trim()).filter(Boolean);
+  const origin = request.headers.get("Origin") || "";
+  return {
+    "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0],
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Vary": "Origin",
+  };
+}
+
+function json(body, status, headers) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
+  });
+}
+
+async function callGroq(env, messages) {
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${env.GROQ_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: env.GROQ_MODEL || "openai/gpt-oss-120b",
+      messages: [{ role: "system", content: SYSTEM }, ...messages],
+      temperature: 0.8,
+      max_tokens: 600,
+    }),
+  });
+  if (!res.ok) throw new Error(`groq ${res.status}`);
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content?.trim();
+}
+
+async function callGemini(env, messages) {
+  const model = env.GEMINI_MODEL || "gemini-3.8-flash";
+  const contents = messages.map((m) => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: m.content }],
+  }));
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "x-goog-api-key": env.GEMINI_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents,
+        generationConfig: { temperature: 0.8, maxOutputTokens: 600 },
+      }),
+    },
+  );
+  if (!res.ok) throw new Error(`gemini ${res.status}`);
+  const data = await res.json();
+  return data.candidates?.[0]?.content?.parts?.map((p) => p.text).join("").trim();
+}
+
+export default {
+  async fetch(request, env) {
+    const headers = cors(env, request);
+    if (request.method === "OPTIONS") return new Response(null, { headers });
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/health") {
+      return json({ ok: true, provider: env.GROQ_API_KEY ? "groq" : env.GEMINI_API_KEY ? "gemini" : "none" }, 200, headers);
+    }
+    if (request.method !== "POST" || !url.pathname.endsWith("/chat")) {
+      return json({ error: "POST /chat" }, 404, headers);
+    }
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "bad json" }, 400, headers); }
+    const raw = Array.isArray(body.messages) ? body.messages : [];
+    const messages = raw
+      .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+      .slice(-12)
+      .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
+    if (!messages.length) return json({ error: "no messages" }, 400, headers);
+    try {
+      let reply, provider;
+      if (env.GROQ_API_KEY) { reply = await callGroq(env, messages); provider = "groq"; }
+      else if (env.GEMINI_API_KEY) { reply = await callGemini(env, messages); provider = "gemini"; }
+      else return json({ error: "no API key secret set on Worker" }, 503, headers);
+      if (!reply) throw new Error("empty reply");
+      return json({ reply, provider }, 200, headers);
+    } catch (e) {
+      return json({ error: "model unavailable, try again" }, 502, headers);
+    }
+  },
+};

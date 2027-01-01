@@ -1,0 +1,7 @@
+name = "autumn-ultra"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Secrets (never put values here):
+#   wrangler secret put GROQ_API_KEY     # or GEMINI_API_KEY
+# Optional vars can be added under [vars], e.g. GROQ_MODEL.
