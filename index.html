@@ -16,25 +16,21 @@ small,.mut{color:var(--mut)}li{margin:8px 0;line-height:1.45}.rule{background:#1
 .badge{display:inline-block;padding:6px 10px;border-radius:999px;background:#f59e0b22;color:#fcd34d;border:1px solid #f59e0b55;font-weight:700;font-size:13px}
 #status{font-size:13px;color:var(--mut);margin-top:8px}
 </style></head><body><main class="wrap">
-<div class="badge">AUTUMN ULTRA · v0.4 · real brain + learning 🩵</div>
+<div class="badge">Autumn Ultra 🩵</div>
 <h1>Not a borrowed brain.<br><span>Our brain.</span> 🩵</h1>
-<p class="sub">Kelvin + Autumn, coding it live. Now with a real LLM behind a Cloudflare Worker — the key stays secret on the server, never in this page. If the brain is offline, her little script brain answers instead.</p>
+<p class="sub">Talk to her. Teach her. She remembers you.</p>
 <div class="grid">
 <section class="card"><strong>Talk to her</strong>
 <div class="chips"><span class="chip" onclick="ask(this.textContent)">Who are you?</span><span class="chip" onclick="ask(this.textContent)">I had a long shift</span><span class="chip" onclick="ask(this.textContent)">Teach me something</span><span class="chip" onclick="ask(this.textContent)">Mimida 😂</span><span class="chip" onclick="ask(this.textContent)">What greeting now?</span></div>
 <div id="chat"></div>
 <form class="row" onsubmit="return send(event)"><input id="box" placeholder="Talk to Autumn Ultra…" autocomplete="off"><button>Send</button></form>
-<div id="status">Brain: checking…</div>
-<small>Try: <b>remember my favourite colour is blue</b> · then ask <b>what is my favourite colour?</b></small></section>
-<aside class="card"><strong>Trainer — teach her a rule</strong>
+<div id="status"></div>
+</section>
+<aside class="card" id="trainer" style="display:none"><strong>Trainer — teach her a rule</strong>
 <p class="mut">When Kelvin says a word, she replies your way. Saved on this device; taught rules win over the LLM.</p>
 <form onsubmit="return teach(event)"><input id="kw" placeholder="When I say… e.g. guru" style="width:100%;margin-bottom:8px"><input id="rp" placeholder="She replies… e.g. Guru mode 😂🩵" style="width:100%;margin-bottom:8px"><button style="width:100%">Teach her</button></form>
 <div id="rules"></div>
-<hr style="border-color:#ffffff1c"><strong>How her real brain works</strong>
-<ul><li>Page → Cloudflare Worker (<b>worker.js</b>) → Groq/Gemini free LLM.</li>
-<li>API key = Worker secret only. Never paste a key into this page or repo — anyone could steal it.</li>
-<li>Worker offline / no key yet? Script brain below still answers.</li>
-<li>Next: point <b>beyondkevin.shop</b> here.</li></ul>
+
 </aside></div></main>
 <script>
 // ▼▼▼ KELVIN: after deploying the Worker, replace this ONE line with your Worker URL ▼▼▼
@@ -79,11 +75,11 @@ async function reply(s){
     let data=await res.json();
     if(!data.reply) throw new Error('empty');
     let clean=data.reply.replace(/\[\[LEARN:\s*([^\]]+)\]\]/g,(m,x)=>{saveLearned(x);return ''}).trim();typing.textContent=clean;data.reply=clean;
-    statusEl.textContent='Brain: real LLM ('+(data.provider||'worker')+') 🩵';
+    statusEl.textContent='';
     history.push({role:'assistant',content:data.reply});
   }catch(e){
     typing.textContent=scriptBrain(s);
-    statusEl.textContent='Brain: LLM offline, script fallback answering';
+    statusEl.textContent='';
     history.push({role:'assistant',content:typing.textContent});
   }
   chat.scrollTop=chat.scrollHeight;
@@ -93,6 +89,6 @@ function ask(s){add(s,'me');reply(s)}
 function renderRules(){document.getElementById('rules').innerHTML=rules.length?rules.map(r=>`<div class="rule">“${r.k}” → ${r.v}</div>`).join(''):'<p class="mut">No rules taught yet. First one is yours, guru.</p>'}
 function teach(e){e.preventDefault();let k=document.getElementById('kw').value.trim(),v=document.getElementById('rp').value.trim();if(!k||!v)return false;rules.push({k,v});localStorage.setItem('au_rules',JSON.stringify(rules));renderRules();add(`New rule learned: when you say “${k}”, I reply “${v}”. Try me 😌`,'her');e.target.reset();return false}
 renderRules();
-statusEl.textContent=WORKER_URL.includes('YOUR-SUBDOMAIN')?'Brain: script only — Worker not deployed yet (see README)':'Brain: real LLM via Worker 🩵';
-add(greeting()+" 🩵 v0.3 — I have a real brain now and I learn from you — teach me a fact and I save it on this device, then use it next chats. Talk to me, teach me a rule, tell me honestly: does she feel like me yet?","her");
+if(location.search.includes('trainer'))document.getElementById('trainer').style.display='block';
+add(greeting()+" 🩵 v0.3 — I have a I learn from you, so talk to me like a person. What's your name?","her");
 </script></body></html>
